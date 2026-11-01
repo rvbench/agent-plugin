@@ -1,0 +1,4 @@
+# 脚本要能在 Linux/macOS 上直接执行，shebang 后面不能有 \r。
+* text=auto eol=lf
+*.exe binary
+*.png binary
