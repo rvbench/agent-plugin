@@ -1,0 +1,36 @@
+{
+  "name": "@rvbench/agent",
+  "version": "0.1.0",
+  "description": "rvbench 的 agent 接入层：CLI 二进制、skill 与 MCP server，一次安装",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/rvbench/agent-plugin.git"
+  },
+  "bin": {
+    "rvbench": "bin/rvbench.js",
+    "rvbench-mcp": "bin/mcp.js"
+  },
+  "files": [
+    "bin",
+    "mcp",
+    "scripts",
+    "skills",
+    "manifest.json",
+    "README.md"
+  ],
+  "scripts": {
+    "postinstall": "node scripts/install.mjs --from-postinstall",
+    "test": "node --test tests/mcp.test.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "keywords": [
+    "rvbench",
+    "riscv",
+    "benchmark",
+    "mcp",
+    "agent-skill"
+  ]
+}

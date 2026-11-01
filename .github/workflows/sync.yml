@@ -1,0 +1,91 @@
+name: sync
+
+# rvbench-cli 发新 tag 时，把产物拉过来重新写 manifest 并发版。
+# 触发需要 rvbench-cli 仓配置一个 repository_dispatch：
+#   gh api repos/rvbench/agent-plugin/dispatches -f event_type=cli-release \
+#     -F client_payload[tag]=v0.2.0
+on:
+  repository_dispatch:
+    types: [cli-release]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: rvbench-cli 的 tag（如 v0.2.0）
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ github.event.client_payload.tag || inputs.tag }}
+      CLI_REPO: rvbench/rvbench-cli
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          registry-url: https://registry.npmjs.org
+
+      - name: 下载五平台产物
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          version="${TAG#v}"
+          for target in windows-x64 linux-x64 linux-arm64 darwin-x64 darwin-arm64; do
+            asset="rvbench-${target}"
+            [ "$target" = "windows-x64" ] && asset="${asset}.exe"
+            gh release download "$TAG" --repo "$CLI_REPO" --pattern "$asset" --dir dist -O "dist/$asset" \
+              || echo "! ${target} 未发布，跳过"
+          done
+          ls -la dist
+
+      - name: 写 manifest
+        run: |
+          version="${TAG#v}"
+          rev=$(gh api "repos/${CLI_REPO}/commits/${TAG}" --jq .sha | cut -c1-7)
+          wire=$(jq -r '.info.version' "${{ github.workspace }}/wire/openapi.json" 2>/dev/null || echo "1.1.0")
+          node scripts/sync-manifest.mjs --version "$version" --rev "$rev" --wire "$wire" --dist dist
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: 版本一致性
+        run: |
+          version="${TAG#v}"
+          node -e "
+            const p = require('./package.json');
+            if (p.version !== '$version') {
+              console.error('package.json 版本 ' + p.version + ' 与 tag ' + '$version' + ' 不一致');
+              process.exit(1);
+            }
+          "
+
+      - name: 冒烟
+        run: node --test tests/mcp.test.mjs
+
+      - name: 提交并打 tag
+        run: |
+          git config user.name "rvbench-bot"
+          git config user.email "bot@rvbench.dev"
+          git add manifest.json package.json
+          git diff --staged --quiet || git commit -m "chore: sync cli ${TAG}"
+          git tag -f "${TAG}"
+          git push origin HEAD --tags --force
+
+      - name: 发布 npm
+        run: npm publish --access public
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+
+      - name: 上传插件产物
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "${TAG}" dist/* --repo "${{ github.repository }}" \
+            --title "rvbench agent ${TAG}" \
+            --notes "对应 rvbench-cli ${TAG}。二进制在 CLI 仓，这里只存 manifest 与 skill。"

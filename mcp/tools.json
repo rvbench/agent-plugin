@@ -1,0 +1,110 @@
+{
+  "note": "MCP 工具只是 CLI 子命令的另一种入口。每个 argv 模板必须能被 `rvbench <sub> --help` 验证，CI 里跑 verify.yml 检查。",
+  "tools": [
+    {
+      "name": "capabilities",
+      "description": "查这台 manager 现在能跑什么。按 op 反查可用的 (backend, runtime, dtype, kind) 组合。提交前先调这个。",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "op": { "type": "string", "description": "算子名，如 softmax" },
+          "dtype": { "type": "string", "enum": ["float32", "float16"] },
+          "kind": { "type": "string", "enum": ["correctness", "performance"] }
+        }
+      },
+      "argv": ["control", "capabilities", "--json", ["--op", "{{op}}"], ["--dtype", "{{dtype}}"], ["--kind", "{{kind}}"]]
+    },
+    {
+      "name": "preflight",
+      "description": "提交前预检：这个组合能不能排上。返回 admissible、RejectReason、替代组合。不写账本、不占租约。",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "op": { "type": "string" },
+          "shape": { "type": "array", "items": { "type": "integer" }, "minItems": 1, "maxItems": 6 },
+          "dtype": { "type": "string", "enum": ["float32", "float16"] },
+          "kind": { "type": "string", "enum": ["correctness", "performance"] },
+          "backend": { "type": "string", "enum": ["k1", "k3"] },
+          "runtime": { "type": "string" }
+        },
+        "required": ["op"]
+      },
+      "argv": [
+        "control", "preflight", "--json",
+        "--op", "{{op}}",
+        ["--shape", "{{shape_csv}}"],
+        ["--dtype", "{{dtype}}"],
+        ["--kind", "{{kind}}"],
+        ["--backend", "{{backend}}"],
+        ["--runtime", "{{runtime}}"]
+      ]
+    },
+    {
+      "name": "submit",
+      "description": "提交一个 JobRequest。默认等到终态。返回 job_id、state、admission。",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "request": { "type": "object", "description": "完整 JobRequest；required 见 contracts/api/openapi.json" },
+          "wait_seconds": { "type": "integer", "minimum": 0, "maximum": 1800, "description": "0 表示立即返回" }
+        },
+        "required": ["request"]
+      },
+      "argv": ["control", "submit", "{{request_file}}", "--json", { "when": "wait_seconds", "argv": ["--wait"] }],
+      "writes_request_file": true
+    },
+    {
+      "name": "job",
+      "description": "查一个 job 的状态、阶段结果与错误。默认裁剪 logs 到尾部 20 行。",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "job_id": { "type": "string" },
+          "full": { "type": "boolean", "description": "返回完整 logs 与 source" }
+        },
+        "required": ["job_id"]
+      },
+      "argv": ["control", "get", "{{job_id}}", "--json", ["--full"]]
+    },
+    {
+      "name": "cancel",
+      "description": "取消一个尚未运行的 job。已在运行的任务会返回冲突。",
+      "inputSchema": {
+        "type": "object",
+        "properties": { "job_id": { "type": "string" } },
+        "required": ["job_id"]
+      },
+      "argv": ["control", "cancel", "{{job_id}}", "--json"]
+    },
+    {
+      "name": "results",
+      "description": "查历史结果账本。按 op / backend / runtime / state 过滤。",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "op": { "type": "string" },
+          "backend": { "type": "string", "enum": ["k1", "k3"] },
+          "state": { "type": "string", "enum": ["queued", "running", "done", "failed", "timeout", "canceled"] },
+          "limit": { "type": "integer", "minimum": 1, "maximum": 100, "default": 20 }
+        }
+      },
+      "argv": [
+        "control", "results", "--json",
+        ["--op", "{{op}}"],
+        ["--backend", "{{backend}}"],
+        ["--state", "{{state}}"],
+        "--limit", "{{limit}}"
+      ]
+    },
+    {
+      "name": "validate_spec",
+      "description": "离线校验 spec.json 的合同合法性。返回 errors[]，每项带 JSON Pointer。不访问网络。",
+      "inputSchema": {
+        "type": "object",
+        "properties": { "path": { "type": "string", "description": "spec.json 的本地路径" } },
+        "required": ["path"]
+      },
+      "argv": ["validate", "spec", "{{path}}", "--json"]
+    }
+  ]
+}
