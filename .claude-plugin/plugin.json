@@ -1,0 +1,20 @@
+{
+  "name": "rvbench",
+  "version": "0.1.0",
+  "description": "在 rvbench 上提交和检查 RISC-V 算子评测。跑 kernel、比性能、查历史结果时自动激活。",
+  "author": {
+    "name": "rvbench",
+    "url": "https://github.com/rvbench"
+  },
+  "homepage": "https://github.com/rvbench/agent-plugin",
+  "repository": "https://github.com/rvbench/agent-plugin",
+  "license": "Apache-2.0",
+  "keywords": [
+    "rvbench",
+    "riscv",
+    "benchmark",
+    "kernel",
+    "triton",
+    "k3"
+  ]
+}

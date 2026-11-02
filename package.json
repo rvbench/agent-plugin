@@ -16,12 +16,15 @@
     "mcp",
     "scripts",
     "skills",
+    ".claude-plugin",
     "manifest.json",
     "README.md"
   ],
   "scripts": {
     "postinstall": "node scripts/install.mjs --from-postinstall",
-    "test": "node --test tests/mcp.test.mjs"
+    "test": "node --test tests/mcp.test.mjs",
+    "verify:skill": "node scripts/verify-skill.mjs",
+    "verify:tools": "node scripts/verify-tools.mjs"
   },
   "engines": {
     "node": ">=20"

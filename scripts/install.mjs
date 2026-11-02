@@ -149,10 +149,10 @@ function nextSteps(linked) {
   if (QUIET) return;
   console.log(`
 下一步
-  1. rvbench doctor            # 检查 base / token / wire 版本
-  2. rvbench auth login        # 或在 https://rvbench.hk.c4y.dev/ui 建 token
-                               #   export RVBENCH_TOKEN=rvb_...
-  3. rvbench control capabilities --json
+  1. export RVBENCH_BASE=https://rvbench.hk.c4y.dev   # 本地 manager 可省
+  2. rvbench --base "$RVBENCH_BASE" control workers    # 匿名可读，先确认连通
+  3. rvbench --base "$RVBENCH_BASE" auth login         # 提交才需要；或在 /ui 建 token
+                                                       #   export RVBENCH_TOKEN=rvb_...
 
 skill 已装载：${linked.length ? linked.join(', ') : '无（未探测到宿主目录，见上）'}
 `);

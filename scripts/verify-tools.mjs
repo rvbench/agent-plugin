@@ -51,8 +51,15 @@ for (const tool of registry.tools) {
   console.log(`✓ ${tool.name}: ${pathParts.join(' ')} ${flags.join(' ')}`);
 }
 
+const STRICT = process.argv.includes('--strict');
+
 if (failed) {
-  console.error(`\n${failed} 个工具与 CLI 不一致。先加子命令/flag，再改 tools.json。`);
-  process.exit(1);
+  const tail = `\n${failed} 个工具与 CLI 不一致。先加子命令/flag，再改 tools.json。`;
+  if (STRICT) {
+    console.error(tail);
+    process.exit(1);
+  }
+  console.warn(`${tail}\n（当前为报告模式；CI 用 --strict 才拦截）`);
+  process.exit(0);
 }
 console.log(`\n${registry.tools.length} 个工具全部对齐`);

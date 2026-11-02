@@ -1,8 +1,15 @@
-# RejectReason：12 个准入/执行拒绝原因
+# 失败原因
 
-`preflight` 与 `admission.reason` 都复用这套枚举。看到值就直接查表，不要猜。
+先分清两代输出：
 
-## 提交前可判定（不消耗租约）
+- **当前线上（manager wire 1.0.0）**：不返回 `RejectReason`。不可调度只表现为 `state` 长期停在 `queued`；执行失败表现为 `error` 字符串或 `compilation.status: "failed"`。
+- **wire 1.1.0 起**：`preflight` 与 `JobRecord.admission.reason` 会给出下表的值。
+
+看到 `queued` 不动时，先回 SKILL 第 1 步核对两级 ready 与 `ops`，那是当前最可能的原因。
+
+## RejectReason：12 个准入/执行拒绝原因
+
+提交前可判定（不消耗租约）：
 
 | 值 | 触发条件 | 修法 |
 |---|---|---|

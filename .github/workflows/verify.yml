@@ -51,4 +51,4 @@ jobs:
         # CLI 补齐 --json / preflight / results 之前会一直红，先只报告不拦。
         # 补齐后删掉 continue-on-error，这一条就是 §7 第 2 步的验收。
         continue-on-error: true
-        run: node scripts/verify-tools.mjs
+        run: node scripts/verify-tools.mjs --strict

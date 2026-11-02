@@ -1,10 +1,11 @@
 # rvbench agent plugin
 
-rvbench 的 agent 接入层。装完就有 `rvbench` 命令、`rvbench` skill 和 MCP server，本地不需要源码、不需要 cargo。
+rvbench 的 agent 接入层。装完就有 `rvbench` 命令和 `rvbench` skill，本地不需要源码、不需要 cargo。
 
 ```sh
 npx @rvbench/agent install
-rvbench doctor
+export RVBENCH_BASE=https://rvbench.hk.c4y.dev
+rvbench --base "$RVBENCH_BASE" control workers
 ```
 
 ## 这个包装了什么
@@ -12,8 +13,9 @@ rvbench doctor
 | 组件 | 作用 | 形态 |
 |---|---|---|
 | `rvbench` | 控制面客户端：提交、查询、校验 | 官方发布的单文件二进制，按平台取 |
-| `skills/rvbench` | 教 agent 怎么用、怎么判读、什么时候别用 | Markdown，软链进宿主目录 |
-| `rvbench-mcp` | 把 tool call 翻译成 `rvbench` 的 argv | Node 单文件，零依赖 |
+| `skills/rvbench` | 教 agent 怎么用、怎么判读、什么时候别用 | Agent Skill，软链进宿主目录 |
+| `.claude-plugin/plugin.json` | Claude Code 插件清单 | JSON |
+| `rvbench-mcp` | 把 tool call 翻译成 `rvbench` 的 argv（实验） | Node 单文件，零依赖 |
 
 三者共用一份实现：**HTTP 请求、合同校验、凭据解析都在 Rust 二进制里**。MCP 不重写客户端，skill 不内嵌 HTTP 细节。
 
@@ -28,6 +30,27 @@ rvbench doctor
 - 发版由 `rvbench-cli` 的 tag 驱动，插件版本永远等于 CLI 版本，不存在「插件 0.3 配 CLI 0.1」这种组合。
 
 **不要往这个仓加 `Cargo.toml` 或 `.rs`。** 需要新能力就先给 CLI 加子命令，两层一起得到。
+
+## Skill
+
+`skills/rvbench/` 符合 Agent Skills 规范：`name` 等于父目录名，`description` 说明何时触发，正文只写可执行的命令与判据。
+
+```
+skills/rvbench/
+├─ SKILL.md              五步流程 + 判读 + 禁忌
+└─ references/
+   ├─ job-request.md     字段全集与两个易错点
+   ├─ results.md         结果字段与可比性
+   └─ errors.md          失败原因
+```
+
+```sh
+npm run verify:skill      # 校验 frontmatter、name/目录一致、引用文件存在
+```
+
+装到哪些宿主：探测 `~/.claude/skills`、`~/.codex/skills`、`~/.workbuddy/skills`、`~/.agents/skills`、`~/.cursor/skills`，只链到已存在的目录。
+
+Skill 里的命令都是当前 CLI 真实存在的。`--json`、`doctor`、`preflight` 还没做，所以不在 skill 里出现。
 
 ## 安装
 
