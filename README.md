@@ -58,7 +58,11 @@ rvbench auth login                  # 或走 GitHub device flow，写 ~/.config/
 
 优先级：`RVBENCH_TOKEN` > 凭据文件对应 host 段 > 匿名。读接口（`/results`、`/leaderboard`、`/cluster/workers`）匿名可用，只有提交需要 token。
 
-## MCP
+## MCP（实验）
+
+> **正式形态在 manager 里，不在这个包。** MCP 的 Streamable HTTP 传输是服务端接口：`POST /mcp`，纯 JSON 响应，不用 SSE。那样用户零安装，工具也能直接调 manager 内部函数。
+>
+> 这里的 stdio 壳是 v0 试验件，用来先钉住工具定义。manager 提供 `/mcp` 后，`mcp/` 与 `bin/mcp.js` 删除。
 
 ```json
 {
@@ -72,9 +76,9 @@ rvbench auth login                  # 或走 GitHub device flow，写 ~/.config/
 }
 ```
 
-工具：`capabilities`、`preflight`、`submit`、`job`、`cancel`、`results`、`validate_spec`。
+工具：`capabilities`、`preflight`、`submit`、`job`、`cancel`、`results`、`validate_spec`。全部落到 CLI 子命令，MCP 里没有 HTTP 客户端。
 
-没有本地 shell 的宿主只能用 MCP；有 shell 的宿主优先用 skill 调 CLI，二者能力等价。
+有 shell 的宿主优先用 skill 调 CLI。`validate_spec` 只能在本地做——manager 没有你的文件。
 
 ## 版本
 
